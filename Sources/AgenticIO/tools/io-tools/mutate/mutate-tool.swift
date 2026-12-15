@@ -2,6 +2,7 @@ import Agentic
 import Workspace
 import Difference
 import Foundation
+import IO
 import Path
 import Primitives
 import Schema
@@ -343,6 +344,16 @@ public extension SystemIO.Tools {
             workspace: WorkspaceContext?,
             writeOptions: SafeWriteOptions = .overwriteWithoutBackup
         ) async throws -> MutateToolPreparation {
+            try await FileSystem.confined(workspace?.confinement) {
+                try await prepareInternalConfined(input, workspace: workspace, writeOptions: writeOptions)
+            }
+        }
+
+        private func prepareInternalConfined(
+            _ input: Input,
+            workspace: WorkspaceContext?,
+            writeOptions: SafeWriteOptions = .overwriteWithoutBackup
+        ) async throws -> MutateToolPreparation {
             try operationPolicy.authorize(input.entries)
             let workspace = try FileToolSupport.requireWorkspace(
                 workspace,
@@ -507,6 +518,16 @@ public extension SystemIO.Tools {
         }
 
         private func callInternal(
+            _ input: Input,
+            plan: StandardMutationPlan,
+            workspace: WorkspaceContext?
+        ) async throws -> Output {
+            try await FileSystem.confined(workspace?.confinement) {
+                try await callInternalConfined(input, plan: plan, workspace: workspace)
+            }
+        }
+
+        private func callInternalConfined(
             _ input: Input,
             plan: StandardMutationPlan,
             workspace: WorkspaceContext?

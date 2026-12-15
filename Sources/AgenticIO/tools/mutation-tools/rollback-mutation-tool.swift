@@ -2,6 +2,7 @@ import Agentic
 import Workspace
 import Difference
 import Foundation
+import IO
 import Primitives
 import Writers
 
@@ -40,7 +41,18 @@ public extension SystemIO.Tools {
 
         
 
+        /// Runs inside the workspace's filesystem confinement, so a symlink
+        /// planted after authorization cannot redirect the file access.
         public func call(
+            _ input: Input,
+            in context: CapabilityContext
+        ) async throws -> Output {
+            try await FileSystem.confined(context.workspace?.confinement) {
+                try await callConfined(input, in: context)
+            }
+        }
+
+        private func callConfined(
             _ input: Input,
             in context: CapabilityContext
         ) async throws -> Output {
